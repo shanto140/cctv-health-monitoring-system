@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Circle } from "lucide-react";
+import { ArrowLeft, Circle, Plus } from "lucide-react";
 import { getCameraById, getCameraIssueHistory } from "../../api/commonApi";
 import Pagination from "../../components/common/Pagination";
+import CreateIncidentModal from "../../components/admin/CreateIncidentModal";
 import { useAuth } from "../../context/AuthContext";
 
 const statusStyle = {
@@ -36,6 +37,7 @@ export default function CameraDetail() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const loadCamera = async () => {
     const data = await getCameraById(id);
@@ -68,10 +70,20 @@ export default function CameraDetail() {
           <h1 className="text-lg font-semibold text-slate-800">{camera.name}</h1>
           <p className="text-sm text-slate-500">{camera.location}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${statusStyle[camera.current_status]}`}>
-          <Circle size={6} className="fill-current" />
-          {camera.current_status}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${statusStyle[camera.current_status]}`}>
+            <Circle size={6} className="fill-current" />
+            {camera.current_status}
+          </span>
+          {isAdmin && (
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-700"
+            >
+              <Plus size={14} /> Create Incident
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Preview area — Live view is available to both Admin and Technician,
@@ -144,6 +156,14 @@ export default function CameraDetail() {
         </table>
         <Pagination page={page} totalPages={totalPages} onPageChange={loadIssueHistory} />
       </section>
+
+      {isAdmin && showCreateModal && (
+        <CreateIncidentModal
+          defaultCamera={camera}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={() => loadIssueHistory(1)}
+        />
+      )}
     </div>
   );
 }

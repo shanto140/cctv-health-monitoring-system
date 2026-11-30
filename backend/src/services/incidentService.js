@@ -1,20 +1,50 @@
 import pool from "../config/db.js";
+import { createNotification, notifyAdmins } from "./notificationService.js";
+
+const notifySafely = async (fn) => {
+  try {
+    await fn();
+  } catch (err) {
+    console.error("Notification trigger failed:", err);
+  }
+};
 
 export const createIncidentWithIssueLink = async ({ camera_id, camera_issue_id, issue_type, priority, description, technician_id }) => {
-  if (!camera_issue_id) {
-    throw new Error("CAMERA_ISSUE_ID_REQUIRED");
-  }
-
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
-    const [[issue]] = await conn.query(
-      `SELECT status FROM camera_issues WHERE id = ? FOR UPDATE`,
-      [camera_issue_id]
+    const [[cam]] = await conn.query(
+      `SELECT id, name FROM cameras WHERE id = ? AND is_active = TRUE`,
+      [camera_id]
     );
-    if (!issue) throw new Error("ISSUE_NOT_FOUND");
-    if (issue.status === "linked") throw new Error("ISSUE_ALREADY_LINKED");
+    if (!cam) throw new Error("CAMERA_NOT_FOUND");
+
+    let linkedIssueId = camera_issue_id || null;
+
+    if (linkedIssueId) {
+      const [[issue]] = await conn.query(
+        `SELECT status FROM camera_issues WHERE id = ? FOR UPDATE`,
+        [linkedIssueId]
+      );
+      if (!issue) throw new Error("ISSUE_NOT_FOUND");
+      if (issue.status === "linked") throw new Error("ISSUE_ALREADY_LINKED");
+
+      const [linkResult] = await conn.query(
+        `UPDATE camera_issues SET status = 'linked' WHERE id = ? AND status = 'active'`,
+        [linkedIssueId]
+      );
+      if (linkResult.affectedRows === 0) {
+        throw new Error("ISSUE_LINK_FAILED");
+      }
+    } else {
+      const [issueResult] = await conn.query(
+        `INSERT INTO camera_issues (camera_id, issue_type, status, detected_at)
+         VALUES (?, ?, 'linked', NOW())`,
+        [camera_id, issue_type]
+      );
+      linkedIssueId = issueResult.insertId;
+    }
 
     const status = technician_id ? "Assigned" : "Open";
 
@@ -22,20 +52,23 @@ export const createIncidentWithIssueLink = async ({ camera_id, camera_issue_id, 
       `INSERT INTO incidents
         (camera_id, camera_issue_id, status, priority, description, assigned_technician_id, assigned_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [camera_id, camera_issue_id, status, priority, description || null, technician_id, technician_id ? new Date() : null]
+      [camera_id, linkedIssueId, status, priority, description || null, technician_id, technician_id ? new Date() : null]
     );
-
-    const [linkResult] = await conn.query(
-      `UPDATE camera_issues SET status = 'linked' WHERE id = ? AND status = 'active'`,
-      [camera_issue_id]
-    );
-
-    if (linkResult.affectedRows === 0) {
-      throw new Error("ISSUE_LINK_FAILED");
-    }
 
     await conn.commit();
-    return { id: result.insertId, camera_id, camera_issue_id, status, priority, description, technician_id };
+
+    if (technician_id) {
+      await notifySafely(() =>
+        createNotification({
+          receiverId: Number(technician_id),
+          receiverRole: "Technician",
+          message: `New incident #${result.insertId} assigned (${cam.name})`,
+          meta: { type: "incident_assigned", reference_type: "incident", reference_id: result.insertId },
+        })
+      );
+    }
+
+    return { id: result.insertId, camera_id, camera_issue_id: linkedIssueId, issue_type, status, priority, description, technician_id };
   } catch (err) {
     await conn.rollback();
     throw err;
@@ -117,7 +150,10 @@ export const getIncidentDetail = async (id) => {
 
 export const assignTechnicianToIncident = async (incidentId, technicianId) => {
   const [existing] = await pool.query(
-    `SELECT status FROM incidents WHERE id = ?`,
+    `SELECT i.status, c.name AS camera_name
+     FROM incidents i
+     JOIN cameras c ON c.id = i.camera_id
+     WHERE i.id = ?`,
     [incidentId]
   );
 
@@ -137,6 +173,15 @@ export const assignTechnicianToIncident = async (incidentId, technicianId) => {
     [technicianId, incidentId]
   );
 
+  await notifySafely(() =>
+    createNotification({
+      receiverId: Number(technicianId),
+      receiverRole: "Technician",
+      message: `You were assigned incident #${incidentId} (${existing[0].camera_name})`,
+      meta: { type: "incident_assigned", reference_type: "incident", reference_id: Number(incidentId) },
+    })
+  );
+
   const [updated] = await pool.query(`SELECT * FROM incidents WHERE id = ?`, [incidentId]);
   return updated[0];
 };
@@ -144,7 +189,11 @@ export const assignTechnicianToIncident = async (incidentId, technicianId) => {
 
 export const acceptIncidentById = async (incidentId, technicianId) => {
   const [existing] = await pool.query(
-    `SELECT status, assigned_technician_id FROM incidents WHERE id = ?`,
+    `SELECT i.status, i.assigned_technician_id, c.name AS camera_name, t.name AS technician_name
+     FROM incidents i
+     JOIN cameras c ON c.id = i.camera_id
+     LEFT JOIN technicians t ON t.id = i.assigned_technician_id
+     WHERE i.id = ?`,
     [incidentId]
   );
   if (existing.length === 0) throw new Error("INCIDENT_NOT_FOUND");
@@ -158,6 +207,13 @@ export const acceptIncidentById = async (incidentId, technicianId) => {
   }
  
   await pool.query(`UPDATE incidents SET status = 'In Progress' WHERE id = ?`, [incidentId]);
+
+  await notifySafely(() =>
+    notifyAdmins({
+      message: `${incident.technician_name || "Technician"} accepted incident #${incidentId} (${incident.camera_name})`,
+      meta: { type: "incident_accepted", reference_type: "incident", reference_id: Number(incidentId) },
+    })
+  );
  
   const [updated] = await pool.query(`SELECT * FROM incidents WHERE id = ?`, [incidentId]);
   return updated[0];
@@ -170,7 +226,11 @@ export const rejectIncidentById = async (incidentId, technicianId, reason) => {
   }
  
   const [existing] = await pool.query(
-    `SELECT status, assigned_technician_id FROM incidents WHERE id = ?`,
+    `SELECT i.status, i.assigned_technician_id, c.name AS camera_name, t.name AS technician_name
+     FROM incidents i
+     JOIN cameras c ON c.id = i.camera_id
+     LEFT JOIN technicians t ON t.id = i.assigned_technician_id
+     WHERE i.id = ?`,
     [incidentId]
   );
   if (existing.length === 0) throw new Error("INCIDENT_NOT_FOUND");
@@ -189,6 +249,13 @@ export const rejectIncidentById = async (incidentId, technicianId, reason) => {
      WHERE id = ?`,
     [reason.trim(), incidentId]
   );
+
+  await notifySafely(() =>
+    notifyAdmins({
+      message: `${incident.technician_name || "Technician"} rejected incident #${incidentId} (${incident.camera_name}): ${reason.trim()}`,
+      meta: { type: "incident_rejected", reference_type: "incident", reference_id: Number(incidentId) },
+    })
+  );
  
   const [updated] = await pool.query(`SELECT * FROM incidents WHERE id = ?`, [incidentId]);
   return updated[0];
@@ -196,7 +263,11 @@ export const rejectIncidentById = async (incidentId, technicianId, reason) => {
  
 export const completeIncidentById = async (incidentId, technicianId, comment) => {
   const [existing] = await pool.query(
-    `SELECT status, assigned_technician_id FROM incidents WHERE id = ?`,
+    `SELECT i.status, i.assigned_technician_id, c.name AS camera_name, t.name AS technician_name
+     FROM incidents i
+     JOIN cameras c ON c.id = i.camera_id
+     LEFT JOIN technicians t ON t.id = i.assigned_technician_id
+     WHERE i.id = ?`,
     [incidentId]
   );
   if (existing.length === 0) throw new Error("INCIDENT_NOT_FOUND");
@@ -214,6 +285,13 @@ export const completeIncidentById = async (incidentId, technicianId, comment) =>
      SET status = 'Completed', remarks = ?, completed_at = NOW()
      WHERE id = ?`,
     [comment ? comment.trim() : null, incidentId]
+  );
+
+  await notifySafely(() =>
+    notifyAdmins({
+      message: `${incident.technician_name || "Technician"} completed incident #${incidentId} (${incident.camera_name})`,
+      meta: { type: "incident_completed", reference_type: "incident", reference_id: Number(incidentId) },
+    })
   );
  
   const [updated] = await pool.query(`SELECT * FROM incidents WHERE id = ?`, [incidentId]);
