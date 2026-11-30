@@ -1,5 +1,6 @@
 import { fetchCameras, fetchCameraById, fetchCameraIssueHistory,insertCamera ,updateCameraById, softDeleteCamera} from "../services/cameraService.js";
 import { runHealthCheckForCamera } from "../services/healthCheckService.js";
+import { spawn } from "child_process";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -127,5 +128,65 @@ export const triggerCameraHealthCheck = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to run camera health check" });
+  }
+};
+
+export const streamCameraLive = async (req, res) => {
+  try {
+    const camera = await fetchCameraById(req.params.id);
+    if (!camera || !camera.stream_url) {
+      return res.status(404).json({ message: "Camera stream not found" });
+    }
+
+    const ffmpegBin = process.env.FFMPEG_PATH || "ffmpeg";
+    const inputArgs = camera.stream_url.startsWith("rtsp://")
+      ? ["-rtsp_transport", "tcp", "-stimeout", "5000000"]
+      : [];
+
+    const args = [
+      ...inputArgs,
+      "-i",
+      camera.stream_url,
+      "-f",
+      "mpjpeg",
+      "-q:v",
+      "5",
+      "-vf",
+      "fps=10,scale=960:-1",
+      "pipe:1",
+    ];
+
+    const ffmpegProc = spawn(ffmpegBin, args, { stdio: ["ignore", "pipe", "ignore"] });
+
+    res.writeHead(200, {
+      "Content-Type": "multipart/x-mixed-replace; boundary=ffmpeg",
+      "Cache-Control": "no-cache, no-store, must-revalidate",
+      Pragma: "no-cache",
+      Connection: "close",
+    });
+
+    ffmpegProc.stdout.pipe(res);
+
+    ffmpegProc.on("error", (err) => {
+      console.error("Live stream ffmpeg error:", err.message);
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to start live stream" });
+      } else {
+        res.end();
+      }
+    });
+
+    ffmpegProc.on("close", () => {
+      if (!res.writableEnded) res.end();
+    });
+
+    req.on("close", () => {
+      ffmpegProc.kill("SIGKILL");
+    });
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) {
+      res.status(500).json({ message: "Failed to stream camera" });
+    }
   }
 };

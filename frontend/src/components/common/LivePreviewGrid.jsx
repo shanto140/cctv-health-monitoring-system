@@ -69,11 +69,9 @@ export default function LivePreviewGrid() {
           {selectedCamera ? (
             <>
               {isPlaying && hasStream ? (
-                <video
-                  src={selectedCamera.stream_url}
-                  autoPlay
-                  muted
-                  controls
+                <img
+                  src={`${import.meta.env.VITE_BACKEND_URL}/api/cameras/${selectedCamera.id}/live`}
+                  alt={`${selectedCamera.name} live`}
                   className="w-full h-full object-contain bg-black"
                 />
               ) : (

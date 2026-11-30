@@ -91,7 +91,11 @@ export default function CameraDetail() {
           issue is real. Only IP Address (below) stays Admin-only. */}
       <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden relative">
         {showLive ? (
-          <video src={camera.stream_url} autoPlay controls className="w-full h-full object-cover" />
+          <img
+            src={`${import.meta.env.VITE_BACKEND_URL}/api/cameras/${camera.id}/live`}
+            alt={`${camera.name} live`}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <img
             src={`${import.meta.env.VITE_BACKEND_URL}/api/cameras/${camera.id}/snapshot?t=${camera.status_updated_at}`}
