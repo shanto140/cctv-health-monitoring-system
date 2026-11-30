@@ -1,5 +1,6 @@
 import { fetchCameras, fetchCameraById, fetchCameraIssueHistory,insertCamera ,updateCameraById, softDeleteCamera} from "../services/cameraService.js";
 import { runHealthCheckForCamera } from "../services/healthCheckService.js";
+import { buildFfmpegInputArgs, getSnapshotPath } from "../services/snapshotService.js";
 import { spawn } from "child_process";
 import path from "path";
 import fs from "fs";
@@ -74,7 +75,7 @@ export const getCameraSnapshot = async (req, res) => {
     const camera = await fetchCameraById(req.params.id);
     if (!camera) return res.status(404).json({ message: "Camera not found" });
 
-    const snapshotPath = path.join(__dirname, "../../uploads/snapshots", `${camera.name}.jpg`);
+    const snapshotPath = getSnapshotPath(camera.name);
     const defaultPath = path.join(__dirname, "../../uploads/default", "no-snapshot.jpg");
 
     if (fs.existsSync(snapshotPath)) {
@@ -139,12 +140,8 @@ export const streamCameraLive = async (req, res) => {
     }
 
     const ffmpegBin = process.env.FFMPEG_PATH || "ffmpeg";
-    const inputArgs = camera.stream_url.startsWith("rtsp://")
-      ? ["-rtsp_transport", "tcp", "-stimeout", "5000000"]
-      : [];
-
     const args = [
-      ...inputArgs,
+      ...buildFfmpegInputArgs(camera.stream_url),
       "-i",
       camera.stream_url,
       "-f",

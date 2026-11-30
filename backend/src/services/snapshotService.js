@@ -17,6 +17,11 @@ export const getSnapshotPath = (cameraName) => {
 };
 
  
+export const buildFfmpegInputArgs = (streamUrl) =>
+  String(streamUrl || "").startsWith("rtsp://")
+    ? ["-rtsp_transport", "tcp", "-stimeout", "5000000"]
+    : [];
+
 export const captureSnapshot = async (camera) => {
   if (!camera?.stream_url || !camera?.name) {
     return { captured: false, reason: "MISSING_STREAM_OR_NAME" };
@@ -26,12 +31,8 @@ export const captureSnapshot = async (camera) => {
   const finalPath = getSnapshotPath(camera.name);
   const tempPath = `${finalPath}.tmp.jpg`;
 
-  const inputArgs = camera.stream_url.startsWith("rtsp://")
-    ? ["-rtsp_transport", "tcp", "-stimeout", "5000000"]
-    : [];
-
   const args = [
-    ...inputArgs,
+    ...buildFfmpegInputArgs(camera.stream_url),
     "-y",
     "-i",
     camera.stream_url,

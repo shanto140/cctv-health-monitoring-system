@@ -6,7 +6,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { Server } from 'socket.io';
-import pool, { connectDB } from "./config/db.js";
+import { connectDB } from "./config/db.js";
 import { initNotificationSocket } from "./sockets/notificationSocket.js";
 import { startHealthCheckCron } from "./jobs/healthCheckCron.js";
 
@@ -37,7 +37,6 @@ app.use(cors({
 app.use(express.json());        
 app.use(cookieParser());  
 
-// snapshot/uploaded ফাইল সরাসরি serve করার জন্য
 app.use('/uploads', express.static('uploads'));
 
 app.get('/', (req, res) => {
@@ -55,7 +54,6 @@ app.use("/api/cameras", cameraRoutes);
 app.use("/api/technician/dashboard", technicianDashboardRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-// multer (file upload) errors — e.g. size limit exceeded, wrong file type
 app.use((err, req, res, next) => {
   if (err?.name === "MulterError" || err?.message === "Only image files are allowed") {
     return res.status(400).json({ message: err.message });
