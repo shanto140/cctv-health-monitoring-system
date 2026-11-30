@@ -86,9 +86,6 @@ export default function CameraDetail() {
         </div>
       </div>
 
-      {/* Preview area — Live view is available to both Admin and Technician,
-          since Technicians need to watch the feed to judge whether a camera
-          issue is real. Only IP Address (below) stays Admin-only. */}
       <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden relative">
         {showLive ? (
           <img
@@ -111,7 +108,6 @@ export default function CameraDetail() {
         </button>
       </div>
 
-      {/* Camera info — IP Address is Admin-only (network/credential-adjacent info) */}
       <section className={`bg-white rounded-xl border border-slate-200 p-5 grid gap-4 text-sm ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
         {isAdmin && (
           <div>
@@ -125,7 +121,6 @@ export default function CameraDetail() {
         </div>
       </section>
 
-      {/* Issue history */}
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="text-sm font-semibold text-slate-700">Issue History</h2>

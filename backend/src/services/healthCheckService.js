@@ -8,9 +8,7 @@ const OBSTRUCTION_MEAN_THRESHOLD = 18;
 const OBSTRUCTION_STD_THRESHOLD = 7;
 const BLUR_LAPLACIAN_VAR_THRESHOLD = 45;
 
-/**
- * Extracts host and port from stream_url (or falls back to ip_address:554).
- */
+ 
 export const parseCameraEndpoint = (camera) => {
   if (camera?.stream_url) {
     try {
@@ -30,9 +28,7 @@ export const parseCameraEndpoint = (camera) => {
   return null;
 };
 
-/**
- * Checks TCP reachability to the camera host:port.
- */
+ 
 export const testTcpConnection = (host, port, timeoutMs = TCP_TIMEOUT_MS) =>
   new Promise((resolve) => {
     const socket = net.createConnection({ host, port });
@@ -51,10 +47,7 @@ export const testTcpConnection = (host, port, timeoutMs = TCP_TIMEOUT_MS) =>
     socket.on("error", () => finish(false));
   });
 
-/**
- * Analyzes a 160x120 raw grayscale buffer for Obstruction (dark/uniform frame)
- * or Blur (low Laplacian variance).
- */
+ 
 export const analyzeGrayscaleFrame = (grayBuf, width = 160, height = 120) => {
   if (!grayBuf || grayBuf.length < width * height) return null;
 
@@ -105,9 +98,7 @@ export const analyzeGrayscaleFrame = (grayBuf, width = 160, height = 120) => {
   return null;
 };
 
-/**
- * Runs connectivity check, snapshot capture, and frame analysis for a camera.
- */
+ 
 export const checkCameraStream = async (camera) => {
   const endpoint = parseCameraEndpoint(camera);
   if (!endpoint) {
@@ -121,7 +112,7 @@ export const checkCameraStream = async (camera) => {
 
   const snap = await captureSnapshot(camera);
   if (!snap.captured) {
-    // If ffmpeg is not installed on the host, rely on TCP reachability
+     
     if (snap.ffmpegMissing) {
       return { connected: true, issueType: null };
     }
@@ -134,10 +125,7 @@ export const checkCameraStream = async (camera) => {
   return { connected: true, issueType };
 };
 
-/**
- * Applies health-check result to camera_issues, cameras, and triggers notifications
- * following Workflow Section 2 (with duplicate check).
- */
+ 
 export const processCameraHealthCheck = async (camera, result) => {
   const effectiveIssue = !result?.connected ? "Offline" : result?.issueType || null;
 

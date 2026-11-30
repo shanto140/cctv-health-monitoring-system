@@ -66,7 +66,6 @@ export default function IncidentDetail() {
         </div>
       </div>
 
-      {/* Camera Info Section */}
       <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 border-b border-slate-100 pb-3">
           <CameraIcon size={16} className="text-slate-400" />
@@ -112,7 +111,6 @@ export default function IncidentDetail() {
         </div>
       </section>
 
-      {/* Technician Info Section */}
       <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-800">
@@ -153,7 +151,6 @@ export default function IncidentDetail() {
         )}
       </section>
 
-      {/* Remark Section (conditional) */}
       {(incident.status === "Rejected" || incident.status === "Completed") && (
         <section className="bg-white rounded-xl border border-slate-200 p-5">
           <p className="text-xs font-medium text-slate-500">
@@ -165,7 +162,6 @@ export default function IncidentDetail() {
         </section>
       )}
 
-      {/* Timeline Section */}
       <section className="bg-white rounded-xl border border-slate-200 p-5">
         <div className="grid grid-cols-3 gap-3 text-xs">
           <div>

@@ -30,7 +30,6 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
 
-      {/* Admin routes */}
       <Route
           path="/admin"
           element={
@@ -48,7 +47,6 @@ function App() {
         <Route path="technicians/:id" element={<TechnicianDetail />} />
       </Route>
 
-      {/* Technician routes */}
       <Route
           path="/technician"
           element={

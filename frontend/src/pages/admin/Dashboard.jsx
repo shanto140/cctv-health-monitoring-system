@@ -55,8 +55,8 @@ export default function Dashboard() {
   }, []);
 
   const handleIncidentCreated = () => {
-    loadStats();       // stat count আপডেট হবে (Issued Cameras, Incidents Open ইত্যাদি)
-    loadIssues(page);  // issue table থেকে linked হওয়া issue টা বাদ যাবে
+    loadStats();
+    loadIssues(page);
   };
 
   const issueBadge = {

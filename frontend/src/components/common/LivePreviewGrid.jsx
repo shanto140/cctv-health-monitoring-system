@@ -13,20 +13,16 @@ export default function LivePreviewGrid() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const [selectedCamera, setSelectedCamera] = useState(null); // currently spotlighted camera
-  const [isPlaying, setIsPlaying] = useState(false); // snapshot vs live for the spotlighted camera
+  const [selectedCamera, setSelectedCamera] = useState(null);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const loadCameras = async () => {
     setLoading(true);
     try {
-      // no pagination — pull the full list, sidebar scrolls through all of them.
-      // backend defaults to limit=10 if not passed, so we explicitly ask for a
-      // large page size instead.
       const result = await getCameras({ search, limit: 1000 });
       setCameras(result.data);
 
-      // default the spotlight to the first camera on first load
       setSelectedCamera((prev) => prev ?? (result.data.length > 0 ? result.data[0] : null));
     } catch (err) {
       console.error("Failed to load cameras", err);
@@ -43,7 +39,7 @@ export default function LivePreviewGrid() {
 
   const handleSelectCamera = (cam) => {
     setSelectedCamera(cam);
-    setIsPlaying(false); // switching cameras always resets to snapshot, not auto-play
+    setIsPlaying(false);
     setIsFullscreen(false);
   };
 
@@ -60,7 +56,6 @@ export default function LivePreviewGrid() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4">
-        {/* MAIN SPOTLIGHT */}
         <div
           className={`bg-slate-900 rounded-xl overflow-hidden relative ${
             isFullscreen ? "fixed inset-0 z-50 rounded-none" : "aspect-video"
@@ -92,8 +87,6 @@ export default function LivePreviewGrid() {
                       </span>
                     </button>
                   ) : (
-                    // no stream_url configured for this camera — don't offer a
-                    // play button that would just show a broken/black video
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40">
                       <VideoOff size={22} className="text-white/70" />
                       <span className="text-white/70 text-xs">Live stream not configured</span>
@@ -102,7 +95,6 @@ export default function LivePreviewGrid() {
                 </>
               )}
 
-              {/* top info bar */}
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
                 <span className="px-2.5 py-1 rounded-lg bg-black/50 text-white text-xs font-medium">
                   {selectedCamera.location}
@@ -114,7 +106,6 @@ export default function LivePreviewGrid() {
                 </span>
               </div>
 
-              {/* fullscreen control — only while live */}
               {isPlaying && hasStream && (
                 <button
                   onClick={() => setIsFullscreen((f) => !f)}
@@ -132,7 +123,6 @@ export default function LivePreviewGrid() {
           )}
         </div>
 
-        {/* SIDEBAR — continuous scrollable list, no pagination */}
         <div className="bg-white rounded-xl border border-slate-200 flex flex-col overflow-hidden">
           <div className="p-3 border-b border-slate-100">
             <div className="relative">

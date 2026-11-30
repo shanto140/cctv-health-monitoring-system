@@ -32,7 +32,6 @@ export const deleteCamera = async (id) => {
   return res.data;
 };
 
-// ---------- Technicians ----------
 export const getTechnicians = async ({ page = 1, limit = 10, search = "" } = {}) => {
   const res = await api.get("/technicians", { params: { page, limit, search } });
   return res.data;
@@ -63,8 +62,6 @@ export const toggleTechnicianStatus = async (id, isActive) => {
   return res.data;
 };
 
-
-// ---------- Incidents ----------
 export const getIncidents = async ({ page = 1, limit = 10, status = "", priority = "", cameraName = "" } = {}) => {
   const res = await api.get("/incidents", { params: { page, limit, status, priority, cameraName } });
   return res.data;

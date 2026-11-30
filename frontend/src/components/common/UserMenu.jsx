@@ -5,7 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { logoutUser, uploadProfileImage, updateProfile } from "../../api/authApi";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB, matches backend multer limit
+const MAX_FILE_SIZE = 5 * 1024 * 1024;  
 
 const resolveAvatarUrl = (profileImage) => {
   if (!profileImage) return null;
