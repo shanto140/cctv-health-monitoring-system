@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Circle } from "lucide-react";
+import { Search, Circle, Plus } from "lucide-react";
 import { getIncidents } from "../../api/adminApi";
 import Pagination from "../../components/common/Pagination";
 import AssignTechnicianModal from "../../components/admin/AssignTechnicianModal";
+import CreateIncidentModal from "../../components/admin/CreateIncidentModal";
 
 const statusStyle = {
   Open: "bg-slate-100 text-slate-600",
@@ -28,6 +29,7 @@ export default function Incidents() {
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [assigningIncident, setAssigningIncident] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const navigate = useNavigate();
 
   const loadIncidents = async (targetPage = 1) => {
@@ -55,6 +57,12 @@ export default function Incidents() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-800">Incidents</h1>
+        <button
+          onClick={() => setShowCreateModal(true)}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-700"
+        >
+          <Plus size={16} /> Create Incident
+        </button>
       </div>
 
       <div className="flex gap-3">
@@ -153,6 +161,13 @@ export default function Incidents() {
           incident={assigningIncident}
           onClose={() => setAssigningIncident(null)}
           onAssigned={() => loadIncidents(page)}
+        />
+      )}
+
+      {showCreateModal && (
+        <CreateIncidentModal
+          onClose={() => setShowCreateModal(false)}
+          onCreated={() => loadIncidents(1)}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 import db from "../config/db.js";
 import crypto from "crypto";
+import bcrypt from "bcryptjs";
 
 export const fetchTechnicians = async ({ page = 1, limit = 10, search = "" }) => {
   const offset = (page - 1) * limit;
@@ -93,11 +94,12 @@ export const fetchTechniciansWithWorkload = async () => {
 };
 
 export const insertTechnician = async ({ name, email, phone, address }) => {
-  const tempPassword = crypto.randomBytes(4).toString("hex"); // TODO: bcrypt দিয়ে hash করো
+  const tempPassword = crypto.randomBytes(4).toString("hex");
+  const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
   const [result] = await db.query(
     `INSERT INTO technicians (name, email, phone, address, password, is_active) VALUES (?, ?, ?, ?, ?, TRUE)`,
-    [name, email, phone || null, address || null, tempPassword]
+    [name, email, phone || null, address || null, hashedPassword]
   );
 
   return { id: result.insertId, name, email, phone, address, tempPassword };

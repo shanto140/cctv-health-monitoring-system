@@ -48,16 +48,11 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const data = await loginUser(formData);
-
-      const user = data;
+      const user = await loginUser(formData);
       if (!user) {
         throw new Error("User not found in response");
       }
       setUser(user);
-
-      console.log(user);
-      console.log(data);
 
       if (user.role === "Admin") {
         navigate("/admin/dashboard");

@@ -17,7 +17,7 @@ const router = express.Router();
 router.post("/", authMiddleware, roleMiddleware("Admin"), createIncident);
 router.get("/", authMiddleware, roleMiddleware("Admin"), getIncidents);
 router.get("/my", authMiddleware, roleMiddleware("Technician"), getMyIncidents);
-router.get("/:id", authMiddleware, roleMiddleware("Admin"), getIncidentById);
+router.get("/:id", authMiddleware, roleMiddleware("Admin", "Technician"), getIncidentById);
 router.patch("/:id/assign", authMiddleware, roleMiddleware("Admin"), assignTechnician);
 
 router.patch("/:id/accept", authMiddleware, roleMiddleware("Technician"), acceptIncident);

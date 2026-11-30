@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { createIncident, getTechnicianOptions } from "../../api/adminApi.jsx";
+import { getCameras } from "../../api/commonApi";
 
-export default function CreateIncidentModal({ issue, onClose, onCreated }) {
+export default function CreateIncidentModal({ issue = null, defaultCamera = null, onClose, onCreated }) {
+  const isManual = !issue;
+
+  const [cameras, setCameras] = useState([]);
+  const [cameraId, setCameraId] = useState(issue?.camera_id || defaultCamera?.id || "");
+  const [issueType, setIssueType] = useState(issue?.issue_type || "Offline");
   const [priority, setPriority] = useState("Medium");
   const [description, setDescription] = useState("");
   const [technicianId, setTechnicianId] = useState("");
@@ -14,16 +20,27 @@ export default function CreateIncidentModal({ issue, onClose, onCreated }) {
     getTechnicianOptions()
       .then(setTechnicians)
       .catch(() => setTechnicians([]));
-  }, []);
+
+    if (isManual && !defaultCamera) {
+      getCameras({ limit: 1000 })
+        .then((res) => setCameras(res.data || []))
+        .catch(() => setCameras([]));
+    }
+  }, [isManual, defaultCamera]);
 
   const handleSubmit = async () => {
+    if (!cameraId) {
+      setError("Please select a camera");
+      return;
+    }
+
     setSubmitting(true);
     setError("");
     try {
       await createIncident({
-        camera_id: issue.camera_id,
-        camera_issue_id: issue.id,
-        issue_type: issue.issue_type,
+        camera_id: Number(cameraId),
+        camera_issue_id: issue ? issue.id : null,
+        issue_type: issue ? issue.issue_type : issueType,
         priority,
         description,
         technician_id: technicianId || null,
@@ -55,16 +72,43 @@ export default function CreateIncidentModal({ issue, onClose, onCreated }) {
         <div className="p-5 space-y-4">
           <div>
             <label className="text-xs font-medium text-slate-500">Camera</label>
-            <p className="text-sm font-medium text-slate-800 mt-1">
-              {issue.camera_name}
-            </p>
+            {issue || defaultCamera ? (
+              <p className="text-sm font-medium text-slate-800 mt-1">
+                {issue?.camera_name || defaultCamera?.name}
+              </p>
+            ) : (
+              <select
+                value={cameraId}
+                onChange={(e) => setCameraId(e.target.value)}
+                className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm"
+              >
+                <option value="">Select a camera</option>
+                {cameras.map((cam) => (
+                  <option key={cam.id} value={cam.id}>
+                    {cam.name} · {cam.location}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div>
             <label className="text-xs font-medium text-slate-500">
               Issue Type
             </label>
-            <p className="text-sm text-slate-700 mt-1">{issue.issue_type}</p>
+            {issue ? (
+              <p className="text-sm text-slate-700 mt-1">{issue.issue_type}</p>
+            ) : (
+              <select
+                value={issueType}
+                onChange={(e) => setIssueType(e.target.value)}
+                className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm"
+              >
+                <option value="Offline">Offline</option>
+                <option value="Blur">Blur</option>
+                <option value="Obstruction">Obstruction</option>
+              </select>
+            )}
           </div>
 
           <div>

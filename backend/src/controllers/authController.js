@@ -9,6 +9,7 @@ import {
 } from "../services/authService.js";
 
 export const login = async(req, res) => {
+  
   const { email, password } = req.body;
 
   if (!email || !password) {

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, Wrench, CheckCircle2, Award } from "lucide-react";
-import { getTechnicianDashboardStats} from "../../api/technicianPortal.api";
+import { getTechnicianDashboardStats } from "../../api/technicianPortal.api";
+import LivePreviewGrid from "../../components/common/LivePreviewGrid";
 
 function StatCard({ label, value, icon: Icon, accent }) {
   return (
@@ -38,7 +39,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      
       <section>
         <h2 className="text-sm font-semibold text-slate-500 mb-3 uppercase tracking-wide">My Overview</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -49,7 +49,9 @@ export default function Dashboard() {
         </div>
       </section>
 
-
+      <section className="bg-white rounded-xl border border-slate-200 p-5">
+        <LivePreviewGrid />
+      </section>
     </div>
   );
 }

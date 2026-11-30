@@ -16,7 +16,7 @@ const statusStyle = {
 };
 
 export default function Cameras() {
-  const { user } = useAuth(); // { id, role }
+  const { user } = useAuth();
   const isAdmin = user?.role === "Admin";
 
   const [cameras, setCameras] = useState([]);
@@ -63,7 +63,6 @@ export default function Cameras() {
     }
   };
 
-  // Admin হলে /admin/cameras/:id, Technician হলে /technician/cameras/:id — role অনুযায়ী path
   const detailPath = (id) => (isAdmin ? `/admin/cameras/${id}` : `/technician/cameras/${id}`);
 
   return (

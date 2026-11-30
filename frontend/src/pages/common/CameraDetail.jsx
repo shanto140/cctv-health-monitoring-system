@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Circle } from "lucide-react";
+import { ArrowLeft, Circle, Plus } from "lucide-react";
 import { getCameraById, getCameraIssueHistory } from "../../api/commonApi";
 import Pagination from "../../components/common/Pagination";
+import CreateIncidentModal from "../../components/admin/CreateIncidentModal";
 import { useAuth } from "../../context/AuthContext";
 
 const statusStyle = {
@@ -36,6 +37,7 @@ export default function CameraDetail() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const loadCamera = async () => {
     const data = await getCameraById(id);
@@ -68,18 +70,29 @@ export default function CameraDetail() {
           <h1 className="text-lg font-semibold text-slate-800">{camera.name}</h1>
           <p className="text-sm text-slate-500">{camera.location}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${statusStyle[camera.current_status]}`}>
-          <Circle size={6} className="fill-current" />
-          {camera.current_status}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${statusStyle[camera.current_status]}`}>
+            <Circle size={6} className="fill-current" />
+            {camera.current_status}
+          </span>
+          {isAdmin && (
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-700"
+            >
+              <Plus size={14} /> Create Incident
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Preview area — snapshot always visible.
-          Live view (which exposes the RTSP stream_url, credentials included)
-          is Admin-only. Technicians only ever see the still snapshot. */}
       <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden relative">
-        {isAdmin && showLive ? (
-          <video src={camera.stream_url} autoPlay controls className="w-full h-full object-cover" />
+        {showLive ? (
+          <img
+            src={`${import.meta.env.VITE_BACKEND_URL}/api/cameras/${camera.id}/live`}
+            alt={`${camera.name} live`}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <img
             src={`${import.meta.env.VITE_BACKEND_URL}/api/cameras/${camera.id}/snapshot?t=${camera.status_updated_at}`}
@@ -87,17 +100,14 @@ export default function CameraDetail() {
             className="w-full h-full object-cover"
           />
         )}
-        {isAdmin && (
-          <button
-            onClick={() => setShowLive(!showLive)}
-            className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 text-white text-xs rounded-lg hover:bg-black/80"
-          >
-            {showLive ? "Stop Live" : "▶ View Live"}
-          </button>
-        )}
+        <button
+          onClick={() => setShowLive(!showLive)}
+          className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 text-white text-xs rounded-lg hover:bg-black/80"
+        >
+          {showLive ? "Stop Live" : "▶ View Live"}
+        </button>
       </div>
 
-      {/* Camera info — IP Address is Admin-only (network/credential-adjacent info) */}
       <section className={`bg-white rounded-xl border border-slate-200 p-5 grid gap-4 text-sm ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
         {isAdmin && (
           <div>
@@ -111,7 +121,6 @@ export default function CameraDetail() {
         </div>
       </section>
 
-      {/* Issue history */}
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100">
           <h2 className="text-sm font-semibold text-slate-700">Issue History</h2>
@@ -146,6 +155,14 @@ export default function CameraDetail() {
         </table>
         <Pagination page={page} totalPages={totalPages} onPageChange={loadIssueHistory} />
       </section>
+
+      {isAdmin && showCreateModal && (
+        <CreateIncidentModal
+          defaultCamera={camera}
+          onClose={() => setShowCreateModal(false)}
+          onCreated={() => loadIssueHistory(1)}
+        />
+      )}
     </div>
   );
 }

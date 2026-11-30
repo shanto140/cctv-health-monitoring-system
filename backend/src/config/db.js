@@ -18,7 +18,7 @@
     connectionLimit: 10,
     queueLimit: 0,
   });
-
+  
   export const connectDB = async () => {
     try {
         const connection = await pool.getConnection();
@@ -31,4 +31,4 @@
     }
 };
 
-  export default pool;
+  export default pool;   

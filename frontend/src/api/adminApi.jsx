@@ -7,8 +7,8 @@ export const getDashboardStats = async () => {
 };
 
 
-export const getActiveCameraIssues = async () => {
-  const res = await api.get("/camera-issues", { params: { status: "active" } });
+export const getActiveCameraIssues = async (page = 1, limit = 10) => {
+  const res = await api.get("/camera-issues", { params: { status: "active", page, limit } });
   return res.data;
 };
 
@@ -16,21 +16,6 @@ export const createIncident = async (payload) => {
   const res = await api.post("/incidents", payload);
   return res.data;
 };
-
-// export const getCameras = async ({ page = 1, limit = 10, search = "", status = "" } = {}) => {
-//   const res = await api.get("/cameras", { params: { page, limit, search, status } });
-//   return res.data;
-// };
-
-// export const getCameraById = async (id) => {
-//   const res = await api.get(`/cameras/${id}`);
-//   return res.data;
-// };
-
-// export const getCameraIssueHistory = async (id, page = 1, limit = 10) => {
-//   const res = await api.get(`/cameras/${id}/issues`, { params: { page, limit } });
-//   return res.data;
-// };
 
 export const createCamera = async (payload) => {
   const res = await api.post("/cameras", payload);
@@ -47,7 +32,6 @@ export const deleteCamera = async (id) => {
   return res.data;
 };
 
-// ---------- Technicians ----------
 export const getTechnicians = async ({ page = 1, limit = 10, search = "" } = {}) => {
   const res = await api.get("/technicians", { params: { page, limit, search } });
   return res.data;
@@ -78,8 +62,6 @@ export const toggleTechnicianStatus = async (id, isActive) => {
   return res.data;
 };
 
-
-// ---------- Incidents ----------
 export const getIncidents = async ({ page = 1, limit = 10, status = "", priority = "", cameraName = "" } = {}) => {
   const res = await api.get("/incidents", { params: { page, limit, status, priority, cameraName } });
   return res.data;

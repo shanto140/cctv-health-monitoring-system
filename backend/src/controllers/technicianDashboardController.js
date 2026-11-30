@@ -2,7 +2,7 @@ import { fetchTechnicianDashboardStats} from "../services/technicianDashboardSer
 
 export const getTechnicianDashboardStats = async (req, res) => {
   try {
-    const technicianId = req.user.id; // token থেকে আসছে (authMiddleware বসায়)
+    const technicianId = req.user.id;
     const stats = await fetchTechnicianDashboardStats(technicianId);
     res.json(stats);
   } catch (err) {

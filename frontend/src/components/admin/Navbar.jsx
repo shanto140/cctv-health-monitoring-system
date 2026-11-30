@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react";
+import NotificationBell from "../common/NotificationBell.jsx";
 import UserMenu from "../common/UserMenu.jsx";
 
 export default function Navbar() {
@@ -7,9 +7,7 @@ export default function Navbar() {
       <h1 className="text-base font-semibold text-slate-800">Admin Panel</h1>
 
       <div className="flex items-center gap-5">
-        <button className="relative p-2 rounded-lg hover:bg-slate-100 transition-colors">
-          <Bell size={20} className="text-slate-600" />
-        </button>
+        <NotificationBell />
 
         <UserMenu />
       </div>

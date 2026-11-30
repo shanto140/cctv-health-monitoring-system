@@ -38,7 +38,6 @@ export default function Incidents() {
   const [loading, setLoading] = useState(true);
   const [actionError, setActionError] = useState("");
 
-  // modal state: { mode: "reject" | "complete", incident } অথবা null
   const [modalState, setModalState] = useState(null);
   const [acceptingId, setAcceptingId] = useState(null);
 
@@ -91,7 +90,6 @@ export default function Incidents() {
         <p className="text-sm text-slate-500">তোমাকে assign করা incident-গুলো এখানে ম্যানেজ করো</p>
       </div>
 
-      {/* Status filter tabs */}
       <div className="flex gap-2 flex-wrap">
         {STATUS_TABS.map((tab) => (
           <button
@@ -184,7 +182,6 @@ export default function Incidents() {
                   </div>
                 </div>
 
-                {/* Action buttons */}
                 <div className="flex gap-2 shrink-0">
                   {incident.status === "Assigned" && (
                     <>

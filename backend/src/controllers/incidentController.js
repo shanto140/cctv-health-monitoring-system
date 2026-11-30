@@ -14,13 +14,18 @@ export const createIncident = async (req, res) => {
   try {
     const { camera_id, camera_issue_id, issue_type, priority, description, technician_id } = req.body;
 
-    if (!camera_issue_id || !camera_id || !issue_type || !priority) {
+    if (!camera_id || !issue_type || !priority) {
       return res.status(400).json({ message: "camera_id, issue_type and priority are required" });
+    }
+
+    const validIssueTypes = ["Offline", "Blur", "Obstruction"];
+    if (!validIssueTypes.includes(issue_type)) {
+      return res.status(400).json({ message: "Invalid issue_type" });
     }
     
     const incident = await createIncidentWithIssueLink({
       camera_id,
-      camera_issue_id,
+      camera_issue_id: camera_issue_id || null,
       issue_type,
       priority,
       description,
@@ -30,7 +35,13 @@ export const createIncident = async (req, res) => {
     res.status(201).json(incident);
   } catch (err) {
     console.error(err);
-    if (err.message === "ISSUE_ALREADY_LINKED") {
+    if (err.message === "CAMERA_NOT_FOUND") {
+      return res.status(404).json({ message: "Camera not found" });
+    }
+    if (err.message === "ISSUE_NOT_FOUND") {
+      return res.status(404).json({ message: "Camera issue not found" });
+    }
+    if (err.message === "ISSUE_ALREADY_LINKED" || err.message === "ISSUE_LINK_FAILED") {
       return res.status(409).json({ message: "This issue already has an incident linked" });
     }
     res.status(500).json({ message: "Failed to create incident" });
@@ -61,6 +72,15 @@ export const getIncidentById = async (req, res) => {
   try {
     const { id } = req.params;
     const incident = await getIncidentDetail(id);
+
+    if (req.user.role === "Technician") {
+      if (incident.technician_id !== req.user.id) {
+        return res.status(403).json({ message: "This incident is not assigned to you" });
+      }
+      const { camera_ip, ...safeIncident } = incident;
+      return res.status(200).json(safeIncident);
+    }
+
     res.status(200).json(incident);
   } catch (err) {
     console.error(err);
