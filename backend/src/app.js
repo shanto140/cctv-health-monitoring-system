@@ -8,6 +8,7 @@ import cookieParser from 'cookie-parser';
 import { Server } from 'socket.io';
 import pool, { connectDB } from "./config/db.js";
 import { initNotificationSocket } from "./sockets/notificationSocket.js";
+import { startHealthCheckCron } from "./jobs/healthCheckCron.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import adminDashboardRoutes from "./routes/adminDashboardRoutes.js";
@@ -66,5 +67,6 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
    connectDB();
+   startHealthCheckCron();
    console.log(`Server running on http://localhost:${PORT}`);
 });

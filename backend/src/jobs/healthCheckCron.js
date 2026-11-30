@@ -1,22 +1,17 @@
 import cron from "node-cron";
-import db from "../config/db.js";
-import * as healthCheckService from "../services/healthCheckService.js";
+import { runHealthCheckForAllCameras } from "../services/healthCheckService.js";
 
-
-const checkCameraStream = async (camera) => {
-  return { connected: false, frameBuffer: null, issueType: null };
-};
+let isRunning = false;
 
 export const runHealthCheck = async () => {
-  const [cameras] = await db.query("SELECT * FROM cameras WHERE is_active = TRUE");
-  for (const camera of cameras) {
-    const result = await checkCameraStream(camera);
-    if (typeof healthCheckService.processCameraHealthCheck === "function") {
-      await healthCheckService.processCameraHealthCheck(camera, result);
-    }
+  if (isRunning) return;
+  isRunning = true;
+  try {
+    await runHealthCheckForAllCameras();
+  } finally {
+    isRunning = false;
   }
 };
-
 
 export const startHealthCheckCron = () => {
   cron.schedule("*/5 * * * *", () => {

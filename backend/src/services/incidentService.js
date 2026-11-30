@@ -1,5 +1,6 @@
 import pool from "../config/db.js";
 import { createNotification, notifyAdmins } from "./notificationService.js";
+import { runHealthCheckForCamera } from "./healthCheckService.js";
 
 const notifySafely = async (fn) => {
   try {
@@ -263,7 +264,7 @@ export const rejectIncidentById = async (incidentId, technicianId, reason) => {
  
 export const completeIncidentById = async (incidentId, technicianId, comment) => {
   const [existing] = await pool.query(
-    `SELECT i.status, i.assigned_technician_id, c.name AS camera_name, t.name AS technician_name
+    `SELECT i.status, i.assigned_technician_id, i.camera_id, c.name AS camera_name, t.name AS technician_name
      FROM incidents i
      JOIN cameras c ON c.id = i.camera_id
      LEFT JOIN technicians t ON t.id = i.assigned_technician_id
@@ -292,6 +293,11 @@ export const completeIncidentById = async (incidentId, technicianId, comment) =>
       message: `${incident.technician_name || "Technician"} completed incident #${incidentId} (${incident.camera_name})`,
       meta: { type: "incident_completed", reference_type: "incident", reference_id: Number(incidentId) },
     })
+  );
+
+   
+  runHealthCheckForCamera(incident.camera_id).catch((err) =>
+    console.error("Post-completion health check failed:", err)
   );
  
   const [updated] = await pool.query(`SELECT * FROM incidents WHERE id = ?`, [incidentId]);

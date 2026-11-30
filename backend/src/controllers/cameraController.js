@@ -1,4 +1,5 @@
 import { fetchCameras, fetchCameraById, fetchCameraIssueHistory,insertCamera ,updateCameraById, softDeleteCamera} from "../services/cameraService.js";
+import { runHealthCheckForCamera } from "../services/healthCheckService.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -114,5 +115,17 @@ export const deleteCamera = async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to delete camera" });
+  }
+};
+
+export const triggerCameraHealthCheck = async (req, res) => {
+  try {
+    const result = await runHealthCheckForCamera(req.params.id);
+    if (!result) return res.status(404).json({ message: "Camera not found" });
+
+    res.json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to run camera health check" });
   }
 };
