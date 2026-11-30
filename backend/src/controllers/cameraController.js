@@ -22,6 +22,12 @@ export const getCameraDetail = async (req, res) => {
   try {
     const camera = await fetchCameraById(req.params.id);
     if (!camera) return res.status(404).json({ message: "Camera not found" });
+
+    if (req.user.role !== "Admin") {
+      const { ip_address, ...safeCamera } = camera;
+      return res.json(safeCamera);
+    }
+
     res.json(camera);
   } catch (err) {
     console.error(err);

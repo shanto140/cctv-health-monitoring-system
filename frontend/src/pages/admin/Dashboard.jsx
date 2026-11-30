@@ -3,13 +3,7 @@ import { Video, Wifi, AlertOctagon, Users, Circle } from "lucide-react";
 import { getDashboardStats, getActiveCameraIssues } from "../../api/adminApi";
 import Pagination from "../../components/common/Pagination";
 import CreateIncidentModal from "../../components/admin/CreateIncidentModal";
-
-import {
-  getMyIncidents,
-  acceptIncident,
-  rejectIncident,
-  completeIncident,
-} from "../../api/technicianPortal.api";
+import LivePreviewGrid from "../../components/common/LivePreviewGrid";
 
 function StatCard({ label, value, icon: Icon, accent, live }) {
   return (
@@ -95,6 +89,10 @@ export default function Dashboard() {
           <StatCard label="In Progress" value={stats?.incidentsInProgress} icon={Wifi} accent="bg-violet-50 text-violet-600" />
           <StatCard label="Completed" value={stats?.incidentsCompleted} icon={Video} accent="bg-emerald-50 text-emerald-600" />
         </div>
+      </section>
+
+      <section className="bg-white rounded-xl border border-slate-200 p-5">
+        <LivePreviewGrid />
       </section>
 
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">

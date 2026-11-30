@@ -7,8 +7,8 @@ export const getDashboardStats = async () => {
 };
 
 
-export const getActiveCameraIssues = async () => {
-  const res = await api.get("/camera-issues", { params: { status: "active" } });
+export const getActiveCameraIssues = async (page = 1, limit = 10) => {
+  const res = await api.get("/camera-issues", { params: { status: "active", page, limit } });
   return res.data;
 };
 

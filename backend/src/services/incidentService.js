@@ -185,7 +185,7 @@ export const rejectIncidentById = async (incidentId, technicianId, reason) => {
  
   await pool.query(
     `UPDATE incidents
-     SET status = 'Rejected', remarks = ?, assigned_technician_id = NULL, assigned_at = NULL
+     SET status = 'Rejected', remarks = ?
      WHERE id = ?`,
     [reason.trim(), incidentId]
   );

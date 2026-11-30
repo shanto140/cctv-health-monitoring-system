@@ -4,33 +4,33 @@ export const fetchCameras = async ({ page = 1, limit = 10, search = "", status =
   const offset = (page - 1) * limit;
   const conditions = ["is_active = TRUE"];
   const params = [];
-
+ 
   if (search) {
     conditions.push("(name LIKE ? OR location LIKE ?)");
     params.push(`%${search}%`, `%${search}%`);
   }
-
+ 
   if (status) {
     conditions.push("current_status = ?");
     params.push(status);
   }
-
+ 
   const whereClause = conditions.join(" AND ");
-
+ 
   const [rows] = await pool.query(
-    `SELECT id, name, location, current_status, status_updated_at
+    `SELECT id, name, location, current_status, status_updated_at, stream_url
      FROM cameras
      WHERE ${whereClause}
      ORDER BY name ASC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset]
   );
-
+ 
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM cameras WHERE ${whereClause}`,
     params
   );
-
+ 
   return { data: rows, total, page, limit, totalPages: Math.ceil(total / limit) };
 };
 

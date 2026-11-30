@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 
-// import Home from "./pages/public/Home.jsx";
+// import Home from "./pages/public/home.jsx";
 // import Login from "./pages/auth/login.jsx";
 // import Layout from "./components/admin/Layout.jsx";
 // import Dashboard from "./pages/admin/Dashboard.jsx";
@@ -63,7 +63,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute.jsx";
 
 // import { Routes, Route, Navigate } from 'react-router-dom';
 
-import Home from "./pages/public/Home.jsx";
+import Home from "./pages/public/home.jsx";
 import Login from "./pages/auth/login.jsx";
 
 // admin info 

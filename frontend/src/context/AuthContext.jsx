@@ -5,7 +5,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true); // true = checking session on app load
+  const [loading, setLoading] = useState(true); 
 
   const checkAuth = async () => {
     try {
@@ -18,7 +18,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // App load / page reopen হওয়ার সময় একবার সেশন ভেরিফাই করা হয়
+   
   useEffect(() => {
     checkAuth();
   }, []);
@@ -39,3 +39,4 @@ export function useAuth() {
   }
   return ctx;
 }
+

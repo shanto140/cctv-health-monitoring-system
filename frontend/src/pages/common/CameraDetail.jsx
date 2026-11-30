@@ -74,11 +74,11 @@ export default function CameraDetail() {
         </span>
       </div>
 
-      {/* Preview area — snapshot always visible.
-          Live view (which exposes the RTSP stream_url, credentials included)
-          is Admin-only. Technicians only ever see the still snapshot. */}
+      {/* Preview area — Live view is available to both Admin and Technician,
+          since Technicians need to watch the feed to judge whether a camera
+          issue is real. Only IP Address (below) stays Admin-only. */}
       <div className="aspect-video bg-slate-900 rounded-xl overflow-hidden relative">
-        {isAdmin && showLive ? (
+        {showLive ? (
           <video src={camera.stream_url} autoPlay controls className="w-full h-full object-cover" />
         ) : (
           <img
@@ -87,14 +87,12 @@ export default function CameraDetail() {
             className="w-full h-full object-cover"
           />
         )}
-        {isAdmin && (
-          <button
-            onClick={() => setShowLive(!showLive)}
-            className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 text-white text-xs rounded-lg hover:bg-black/80"
-          >
-            {showLive ? "Stop Live" : "▶ View Live"}
-          </button>
-        )}
+        <button
+          onClick={() => setShowLive(!showLive)}
+          className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/60 text-white text-xs rounded-lg hover:bg-black/80"
+        >
+          {showLive ? "Stop Live" : "▶ View Live"}
+        </button>
       </div>
 
       {/* Camera info — IP Address is Admin-only (network/credential-adjacent info) */}

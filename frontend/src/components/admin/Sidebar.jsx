@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Camera, AlertTriangle, Wrench, LogOut } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
+import { useAuth } from "../../context/AuthContext";
 
 const navItems = [
   { to: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -11,6 +12,7 @@ const navItems = [
 
 export default function Sidebar() {
   const navigate = useNavigate();
+  const { clearUser } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -18,6 +20,7 @@ export default function Sidebar() {
     } catch (err) {
       console.error(err);
     } finally {
+      clearUser();
       navigate("/login");
     }
   };

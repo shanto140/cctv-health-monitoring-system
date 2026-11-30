@@ -61,6 +61,15 @@ export const getIncidentById = async (req, res) => {
   try {
     const { id } = req.params;
     const incident = await getIncidentDetail(id);
+
+    if (req.user.role === "Technician") {
+      if (incident.technician_id !== req.user.id) {
+        return res.status(403).json({ message: "This incident is not assigned to you" });
+      }
+      const { camera_ip, ...safeIncident } = incident;
+      return res.status(200).json(safeIncident);
+    }
+
     res.status(200).json(incident);
   } catch (err) {
     console.error(err);
