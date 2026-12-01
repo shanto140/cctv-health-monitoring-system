@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Circle, Search, Plus, Pencil, Trash2 } from "lucide-react";
 import { getCameras } from "../../api/commonApi";
 import { deleteCamera } from "../../api/adminApi";
-import Pagination from "../../components/common/Pagination";
 import AddCameraModal from "../../components/admin/AddCameraModal";
 import EditCameraModal from "../../components/admin/EditCameraModal";
 import DeleteConfirmModal from "../../components/admin/DeleteConfirmModal";
 import { useAuth } from "../../context/AuthContext";
+
+const PAGE_SIZE = 15;
 
 const statusStyle = {
   Online: "bg-emerald-50 text-emerald-600",
@@ -21,41 +22,94 @@ export default function Cameras() {
 
   const [cameras, setCameras] = useState([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingCamera, setEditingCamera] = useState(null);
   const [deletingCamera, setDeletingCamera] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const loadCameras = async (targetPage = 1) => {
-    setLoading(true);
-    try {
-      const result = await getCameras({ page: targetPage, limit: 10, search, status });
-      setCameras(result.data);
-      setTotalPages(result.totalPages);
-      setPage(result.page);
-    } catch (err) {
-      console.error("Failed to load cameras", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const navigate = useNavigate();
+  const sentinelRef = useRef(null);
+  const requestIdRef = useRef(0);
+  const isFetchingRef = useRef(false);
+
+  const loadCameras = useCallback(
+    async (targetPage = 1, append = false) => {
+      if (append && isFetchingRef.current) return;
+      const reqId = ++requestIdRef.current;
+      isFetchingRef.current = true;
+
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
+
+      try {
+        const result = await getCameras({
+          page: targetPage,
+          limit: PAGE_SIZE,
+          search,
+          status,
+        });
+
+        if (reqId !== requestIdRef.current) return;
+
+        const rows = result.data || [];
+        setCameras((prev) => {
+          if (!append) return rows;
+          const seen = new Set(prev.map((c) => c.id));
+          return [...prev, ...rows.filter((c) => !seen.has(c.id))];
+        });
+        setPage(result.page);
+        setTotal(result.total ?? rows.length);
+        setHasMore(result.page < result.totalPages);
+      } catch (err) {
+        console.error("Failed to load cameras", err);
+      } finally {
+        if (reqId === requestIdRef.current) {
+          isFetchingRef.current = false;
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    [search, status]
+  );
 
   useEffect(() => {
-    const timer = setTimeout(() => loadCameras(1), 400);
+    const timer = setTimeout(() => loadCameras(1, false), 400);
     return () => clearTimeout(timer);
-  }, [search, status]);
+  }, [loadCameras]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || loading || loadingMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasMore && !isFetchingRef.current) {
+          loadCameras(page + 1, true);
+        }
+      },
+      { rootMargin: "200px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, page, loadCameras]);
 
   const handleDelete = async () => {
     setDeleteLoading(true);
     try {
       await deleteCamera(deletingCamera.id);
       setDeletingCamera(null);
-      loadCameras(page);
+      loadCameras(1, false);
     } catch (err) {
       console.error("Failed to delete camera", err);
     } finally {
@@ -147,14 +201,21 @@ export default function Cameras() {
             )}
           </tbody>
         </table>
-        <Pagination page={page} totalPages={totalPages} onPageChange={loadCameras} />
+
+        <div ref={sentinelRef} className="px-5 py-3 border-t border-slate-100 text-center text-xs text-slate-400">
+          {loadingMore
+            ? "Loading more cameras..."
+            : !loading && cameras.length > 0
+            ? `Showing ${cameras.length} of ${total} cameras`
+            : null}
+        </div>
       </section>
 
       {isAdmin && showAddModal && (
-        <AddCameraModal onClose={() => setShowAddModal(false)} onCreated={() => loadCameras(1)} />
+        <AddCameraModal onClose={() => setShowAddModal(false)} onCreated={() => loadCameras(1, false)} />
       )}
       {isAdmin && editingCamera && (
-        <EditCameraModal camera={editingCamera} onClose={() => setEditingCamera(null)} onUpdated={() => loadCameras(page)} />
+        <EditCameraModal camera={editingCamera} onClose={() => setEditingCamera(null)} onUpdated={() => loadCameras(1, false)} />
       )}
       {isAdmin && deletingCamera && (
         <DeleteConfirmModal
