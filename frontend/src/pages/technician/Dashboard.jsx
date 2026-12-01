@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Clock, Wrench, CheckCircle2, Award } from "lucide-react";
 import { getTechnicianDashboardStats } from "../../api/technicianPortal.api";
-import LivePreviewGrid from "../../components/common/LivePreviewGrid";
+import { LivePreviewButton } from "../../components/common/LivePreviewGrid";
 
 function StatCard({ label, value, icon: Icon, accent }) {
   return (
@@ -40,17 +40,16 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-sm font-semibold text-slate-500 mb-3 uppercase tracking-wide">My Overview</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">My Overview</h2>
+          <LivePreviewButton />
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Pending Accept" value={stats?.assignedPending} icon={Clock} accent="bg-blue-50 text-blue-600" />
           <StatCard label="In Progress" value={stats?.inProgress} icon={Wrench} accent="bg-amber-50 text-amber-600" />
           <StatCard label="Completed (7 days)" value={stats?.completedThisWeek} icon={CheckCircle2} accent="bg-emerald-50 text-emerald-600" />
           <StatCard label="Total Completed" value={stats?.totalCompleted} icon={Award} accent="bg-slate-100 text-slate-600" />
         </div>
-      </section>
-
-      <section className="bg-white rounded-xl border border-slate-200 p-5">
-        <LivePreviewGrid />
       </section>
     </div>
   );
