@@ -78,7 +78,7 @@ export default function AddCameraModal({ onClose, onCreated }) {
               value={form.stream_url}
               onChange={(e) => handleChange("stream_url", e.target.value)}
               className="w-full mt-1 border border-slate-200 rounded-lg px-3 py-2 text-sm"
-              placeholder="rtsp://user:pass@192.168.1.10:554/stream"
+              placeholder="rtsp://user:pass@ip:554/stream or http://ip:8080/video"
             />
           </div>
 

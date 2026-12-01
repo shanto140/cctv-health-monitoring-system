@@ -59,8 +59,15 @@ export const createCamera = async (req, res) => {
       return res.status(400).json({ message: "name, location and stream_url are required" });
     }
 
-    const camera = await insertCamera({ name, location, ip_address, stream_url });
-    res.status(201).json(camera);
+        const camera = await insertCamera({ name, location, ip_address, stream_url });
+    const health = await runHealthCheckForCamera(camera.id).catch((err) => {
+      console.error("Initial health check failed:", err);
+      return null;
+    });
+    res.status(201).json({
+      ...camera,
+      current_status: health?.status || camera.current_status,
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to create camera" });
@@ -102,7 +109,14 @@ export const updateCamera = async (req, res) => {
     const updated = await updateCameraById(req.params.id, { name, location, ip_address, stream_url });
     if (!updated) return res.status(404).json({ message: "Camera not found" });
 
-    res.json(updated);
+    const health = await runHealthCheckForCamera(req.params.id).catch((err) => {
+      console.error("Health check after update failed:", err);
+      return null;
+    });
+    res.json({
+      ...updated,
+      ...(health ? { current_status: health.status } : {}),
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Failed to update camera" });
@@ -141,7 +155,9 @@ export const streamCameraLive = async (req, res) => {
     }
 
     const ffmpegBin = process.env.FFMPEG_PATH || "ffmpeg";
-    const args = [
+       const args = [
+      "-v",
+      "error",
       ...buildFfmpegInputArgs(camera.stream_url),
       "-i",
       camera.stream_url,
@@ -154,7 +170,12 @@ export const streamCameraLive = async (req, res) => {
       "pipe:1",
     ];
 
-    const ffmpegProc = spawn(ffmpegBin, args, { stdio: ["ignore", "pipe", "ignore"] });
+       const ffmpegProc = spawn(ffmpegBin, args, { stdio: ["ignore", "pipe", "pipe"] });
+
+    ffmpegProc.stderr.on("data", (chunk) => {
+      const msg = chunk.toString().trim();
+      if (msg) console.error(`[Live Stream ${camera.name}]`, msg);
+    });
 
     res.writeHead(200, {
       "Content-Type": "multipart/x-mixed-replace; boundary=ffmpeg",
