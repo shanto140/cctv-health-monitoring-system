@@ -3,7 +3,7 @@ import { Video, Wifi, AlertOctagon, Users, Circle } from "lucide-react";
 import { getDashboardStats, getActiveCameraIssues } from "../../api/adminApi";
 import Pagination from "../../components/common/Pagination";
 import CreateIncidentModal from "../../components/admin/CreateIncidentModal";
-import LivePreviewGrid from "../../components/common/LivePreviewGrid";
+import { LivePreviewButton } from "../../components/common/LivePreviewGrid";
 
 function StatCard({ label, value, icon: Icon, accent, live }) {
   return (
@@ -68,9 +68,12 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-sm font-semibold text-slate-500 mb-3 uppercase tracking-wide">
-          Cameras & Technicians
-        </h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide">
+            Cameras & Technicians
+          </h2>
+          <LivePreviewButton />
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard label="Total Cameras" value={stats?.totalCameras} icon={Video} accent="bg-slate-100 text-slate-600" />
           <StatCard label="Online Cameras" value={stats?.onlineCameras} icon={Wifi} accent="bg-emerald-50 text-emerald-600" live />
@@ -89,10 +92,6 @@ export default function Dashboard() {
           <StatCard label="In Progress" value={stats?.incidentsInProgress} icon={Wifi} accent="bg-violet-50 text-violet-600" />
           <StatCard label="Completed" value={stats?.incidentsCompleted} icon={Video} accent="bg-emerald-50 text-emerald-600" />
         </div>
-      </section>
-
-      <section className="bg-white rounded-xl border border-slate-200 p-5">
-        <LivePreviewGrid />
       </section>
 
       <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">

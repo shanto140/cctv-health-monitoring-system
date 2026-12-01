@@ -32,6 +32,11 @@ export const deleteCamera = async (id) => {
   return res.data;
 };
 
+export const triggerCameraHealthCheck = async (id) => {
+  const res = await api.post(`/cameras/${id}/health-check`);
+  return res.data;
+};
+
 export const getTechnicians = async ({ page = 1, limit = 10, search = "" } = {}) => {
   const res = await api.get("/technicians", { params: { page, limit, search } });
   return res.data;
